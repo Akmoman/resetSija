@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إدارة الاستراحة</title>
+    <title>استراحة طيب الأثر</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
@@ -48,7 +48,7 @@
             <div class="max-w-3xl mx-auto flex justify-between items-center">
                 <div class="flex items-center gap-2">
                     <i class="fas fa-home text-xl"></i>
-                    <h1 class="text-xl font-bold">إدارة الاستراحة</h1>
+                    <h1 class="text-xl font-bold">استراحة طيب الأثر</h1>
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="openReportModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white w-10 h-10 rounded-full transition-colors flex items-center justify-center shadow" title="استخراج تقرير الحجوزات">
@@ -124,6 +124,20 @@
                 </div>
             </div>
 
+            <!-- الإحصائيات المالية (الحسابات) -->
+            <div class="grid grid-cols-2 gap-4 mt-8 pt-6 border-t border-gray-200">
+                <div class="bg-gradient-to-br from-emerald-500 to-emerald-700 rounded-xl p-4 text-white shadow-md flex flex-col justify-center items-center relative overflow-hidden">
+                    <i class="fas fa-wallet absolute text-5xl opacity-10 -left-2 -bottom-2"></i>
+                    <span class="text-sm font-medium opacity-90 mb-1">دخل هذا الأسبوع</span>
+                    <span id="weekly-income" class="text-2xl font-bold">0 ريال</span>
+                </div>
+                <div class="bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl p-4 text-white shadow-md flex flex-col justify-center items-center relative overflow-hidden">
+                    <i class="fas fa-chart-line absolute text-5xl opacity-10 -left-2 -bottom-2"></i>
+                    <span class="text-sm font-medium opacity-90 mb-1">دخل هذا الشهر</span>
+                    <span id="monthly-income" class="text-2xl font-bold">0 ريال</span>
+                </div>
+            </div>
+
             <!-- جميع الحجوزات القادمة -->
             <div class="mt-8 pt-6 border-t border-gray-200">
                 <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
@@ -159,7 +173,7 @@
                 <form id="booking-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">تاريخ الحجز</label>
-                        <input type="date" id="form-date" required class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none" />
+                        <input type="date" id="form-date" onchange="calculatePrice()" required class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none" />
                     </div>
 
                     <div>
@@ -184,15 +198,36 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">باقة الحجز</label>
-                        <div class="grid grid-cols-2 gap-2" id="packages-container">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="packages-container">
                             <!-- أزرار الباقات تُنشأ عبر الجافاسكربت -->
                         </div>
                         <input type="hidden" id="form-package" value="full_day">
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">ملاحظات / أوقات مخصصة</label>
-                        <textarea id="form-notes" placeholder="مثال: الدخول الساعة 10 صباحاً، يحتاج إلى توفير حطب..." rows="2" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none resize-none"></textarea>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">السعر المتفق عليه (ريال)</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-400">
+                                <i class="fas fa-money-bill-wave"></i>
+                            </div>
+                            <input type="number" id="form-price" placeholder="يتم حسابه تلقائياً" required class="w-full border border-gray-300 rounded-lg p-2.5 pr-10 focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-emerald-700" />
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1"><i class="fas fa-magic text-emerald-500"></i> النظام يقوم بحساب السعر تلقائياً حسب يوم الأسبوع والباقة، ويمكنك تعديله في المناسبات.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">السعر بعد التخفيض (اختياري)</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-400">
+                                <i class="fas fa-tags text-emerald-500"></i>
+                            </div>
+                            <input type="number" id="form-discount-price" placeholder="مثال: 50" class="w-full border border-gray-300 rounded-lg p-2.5 pr-10 focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-emerald-600 bg-emerald-50" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">ملاحظات إضافية (اختياري)</label>
+                        <textarea id="form-notes" placeholder="مثال: يحتاج حطب، مناسبة خاصة..." rows="2" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none resize-none"></textarea>
                     </div>
 
                     <div class="pt-4 flex gap-3">
@@ -244,20 +279,21 @@
     <!-- شاشة الطباعة PDF -->
     <div id="print-view" class="hidden print:block p-6 bg-white text-black min-h-screen">
         <div class="text-center mb-8 border-b-2 border-emerald-600 pb-4">
-            <h1 class="text-3xl font-bold text-gray-800 mb-2">تقرير حجوزات الاستراحة</h1>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">تقرير حجوزات استراحة طيب الأثر</h1>
             <p class="text-gray-600 font-medium text-lg">
                 الفترة من: <span id="print-start-date" class="font-bold"></span> إلى <span id="print-end-date" class="font-bold"></span>
             </p>
         </div>
 
-        <table class="w-full border-collapse border border-gray-400 text-base text-right">
+        <table class="w-full border-collapse border border-gray-400 text-sm text-right">
             <thead class="bg-gray-100">
                 <tr>
-                    <th class="border border-gray-400 p-3 font-bold w-[15%]">التاريخ</th>
-                    <th class="border border-gray-400 p-3 font-bold w-[25%]">اسم العميل</th>
-                    <th class="border border-gray-400 p-3 font-bold w-[15%]">رقم الهاتف</th>
-                    <th class="border border-gray-400 p-3 font-bold w-[20%]">نوع الحجز</th>
-                    <th class="border border-gray-400 p-3 font-bold w-[25%]">الملاحظات</th>
+                    <th class="border border-gray-400 p-2 font-bold w-[15%]">التاريخ</th>
+                    <th class="border border-gray-400 p-2 font-bold w-[20%]">اسم العميل</th>
+                    <th class="border border-gray-400 p-2 font-bold w-[15%]">رقم الهاتف</th>
+                    <th class="border border-gray-400 p-2 font-bold w-[15%]">نوع الحجز</th>
+                    <th class="border border-gray-400 p-2 font-bold w-[10%]">السعر</th>
+                    <th class="border border-gray-400 p-2 font-bold w-[25%]">الملاحظات</th>
                 </tr>
             </thead>
             <tbody id="print-table-body">
@@ -267,27 +303,23 @@
 
         <div class="mt-10 pt-4 flex justify-between text-sm text-gray-500">
             <p id="print-today-date"></p>
-            <p>إدارة الاستراحة</p>
+            <p>إدارة استراحة طيب الأثر</p>
         </div>
     </div>
 
     <!-- JavaScript Logic -->
     <script>
-        // --- البيانات الأساسية ---
+        // --- البيانات الأساسية المطابقة للصور المرفقة ---
         const packages = {
-            half_day_am: 'نصف يوم (صباحي)',
-            half_day_pm: 'نصف يوم (مسائي)',
-            full_day: 'يوم كامل (بدون مبيت)',
-            overnight: 'يوم كامل (مع المبيت)',
-            custom_hours: 'ساعات محددة'
+            full_day: 'يوم كامل (10ص - 10م)',
+            half_day: 'نصف يوم (العصر - 11م)',
+            custom: 'حجز مخصص (مناسبات)'
         };
 
         const packageColors = {
-            half_day_am: 'bg-blue-100 text-blue-800 border-blue-200',
-            half_day_pm: 'bg-orange-100 text-orange-800 border-orange-200',
             full_day: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-            overnight: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-            custom_hours: 'bg-gray-100 text-gray-800 border-gray-200'
+            half_day: 'bg-blue-100 text-blue-800 border-blue-200',
+            custom: 'bg-orange-100 text-orange-800 border-orange-200'
         };
 
         const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -322,6 +354,7 @@
             renderSelectedBookings();
             renderReminders();
             renderAllBookings();
+            calculateIncome();
         }
 
         // --- دوال مساعدة ---
@@ -438,8 +471,17 @@
 
             let html = '<div class="space-y-4">';
             selectedBookings.forEach(booking => {
-                const pkgColor = packageColors[booking.packageType];
+                const pkgColor = packageColors[booking.packageType] || 'bg-gray-100 text-gray-800 border-gray-200';
                 const stripColor = pkgColor.split(' ')[0]; // Extract bg color for the strip
+                
+                let priceText = 'غير محدد';
+                if (booking.price) {
+                    if (booking.discountPrice) {
+                        priceText = `<span class="line-through text-gray-400 text-xs ml-1">${booking.price}</span> ${booking.discountPrice} ريال`;
+                    } else {
+                        priceText = `${booking.price} ريال`;
+                    }
+                }
                 
                 html += `
                     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 relative overflow-hidden">
@@ -465,9 +507,12 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-100">
+                        <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-100 items-center">
                             <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${pkgColor}">
-                                ${packages[booking.packageType]}
+                                ${packages[booking.packageType] || 'باقة أخرى'}
+                            </span>
+                            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full flex items-center gap-1 border border-emerald-200">
+                                <i class="fas fa-money-bill-wave"></i> ${priceText}
                             </span>
                             ${booking.notes ? `
                                 <span class="text-xs text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full flex items-center gap-1">
@@ -509,11 +554,12 @@
             
             let html = '';
             needsReminderBookings.forEach(b => {
+                const pkgName = packages[b.packageType] || 'باقة أخرى';
                 html += `
                     <div class="bg-white p-3 rounded-lg flex justify-between items-center border border-blue-100 shadow-sm">
                         <div>
                             <p class="font-semibold text-sm text-gray-800">${b.name}</p>
-                            <p class="text-xs text-gray-500 mt-1">${packages[b.packageType]} | ${b.phone}</p>
+                            <p class="text-xs text-gray-500 mt-1">${pkgName} | ${b.phone}</p>
                         </div>
                         <button onclick='handleSendReminder(${JSON.stringify(b).replace(/'/g, "\\'")})' class="bg-[#25D366] hover:bg-[#1ebd5b] text-white text-xs font-bold py-2 px-3 rounded-lg flex items-center gap-1.5 transition-colors shadow-sm">
                             <i class="fab fa-whatsapp"></i> تذكير
@@ -536,17 +582,57 @@
             // عرض أحدث الحجوزات القادمة
             const sortedBookings = [...bookings].sort((a, b) => new Date(a.date) - new Date(b.date));
             sortedBookings.forEach(b => {
+                const pkgName = packages[b.packageType] || 'باقة أخرى';
                 html += `
                     <div class="p-3 hover:bg-gray-50 flex items-center justify-between cursor-pointer" onclick="handleDayClick('${b.date}')">
                         <div>
                             <p class="font-semibold text-sm text-gray-800">${b.name}</p>
-                            <p class="text-xs text-gray-500">${formatDateAr(b.date)} - ${packages[b.packageType]}</p>
+                            <p class="text-xs text-gray-500">${formatDateAr(b.date)} - ${pkgName}</p>
                         </div>
                         <i class="fas fa-chevron-left text-gray-400 text-sm"></i>
                     </div>
                 `;
             });
             list.innerHTML = html;
+        }
+
+        // --- الحسابات (الإحصائيات المالية) ---
+        function calculateIncome() {
+            const today = new Date();
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+
+            // حساب بداية ونهاية الأسبوع الحالي (الأحد إلى السبت)
+            const currentDay = today.getDay(); 
+            const startOfWeek = new Date(today);
+            startOfWeek.setDate(today.getDate() - currentDay);
+            startOfWeek.setHours(0, 0, 0, 0);
+
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(startOfWeek.getDate() + 6);
+            endOfWeek.setHours(23, 59, 59, 999);
+
+            let monthlyTotal = 0;
+            let weeklyTotal = 0;
+
+            bookings.forEach(b => {
+                const bDate = new Date(b.date);
+                // يأخذ السعر بعد التخفيض، إن لم يوجد يأخذ السعر الأصلي
+                const finalPrice = parseFloat(b.discountPrice) || parseFloat(b.price) || 0;
+
+                // التحقق من دخل الشهر
+                if (bDate.getMonth() === currentMonth && bDate.getFullYear() === currentYear) {
+                    monthlyTotal += finalPrice;
+                }
+
+                // التحقق من دخل الأسبوع
+                if (bDate >= startOfWeek && bDate <= endOfWeek) {
+                    weeklyTotal += finalPrice;
+                }
+            });
+
+            document.getElementById('weekly-income').textContent = weeklyTotal + ' ريال';
+            document.getElementById('monthly-income').textContent = monthlyTotal + ' ريال';
         }
 
         // --- المراسلة والعمليات ---
@@ -558,7 +644,18 @@
                 phone = phone.substring(2);
             }
 
-            const message = `مرحباً ${booking.name}،\nنود تذكيرك وتأكيد حجزك لدينا في الاستراحة الموافق ${formatDateAr(booking.date)}.\nنوع الحجز: ${packages[booking.packageType]}\nنتطلع لزيارتكم ونسعد بخدمتكم!`;
+            const pkgName = packages[booking.packageType] || 'باقة مخصصة';
+            
+            let priceText = '';
+            if (booking.price) {
+                if (booking.discountPrice) {
+                    priceText = `السعر بعد التخفيض: ${booking.discountPrice} ريال (بدلاً من ${booking.price})`;
+                } else {
+                    priceText = `السعر المتفق عليه: ${booking.price} ريال`;
+                }
+            }
+
+            const message = `مرحباً ${booking.name}،\nنود تذكيرك وتأكيد حجزك لدينا في استراحة طيب الأثر غداً الموافق ${formatDateAr(booking.date)}.\nنوع الحجز: ${pkgName}\n${priceText}\nنتطلع لزيارتكم ونسعد بخدمتكم!`;
             const encodedMessage = encodeURIComponent(message);
             const whatsappUrl = `https://wa.me/${phone}?text=${encodedMessage}`;
             
@@ -573,9 +670,47 @@
             }
         }
 
+        // --- حاسبة الأسعار التلقائية بناءً على الصور المرفقة ---
+        function calculatePrice() {
+            const dateVal = document.getElementById('form-date').value;
+            const pkg = document.getElementById('form-package').value;
+            
+            // في حال الحجز المخصص نترك الخانة فارغة ليدخلها يدوياً
+            if(!dateVal || pkg === 'custom') {
+                if(pkg === 'custom') document.getElementById('form-price').value = '';
+                return;
+            }
+
+            const dateObj = new Date(dateVal);
+            const day = dateObj.getDay(); // 0 = الأحد, 1 = الإثنين ... 5 = الجمعة, 6 = السبت
+
+            let calculatedPrice = 0;
+
+            if (pkg === 'full_day') {
+                // حسب الصورة 2: الويكند 80 ريال (الجمعة والسبت)، أيام الأسبوع 60 ريال (الأحد إلى الخميس)
+                if (day === 5 || day === 6) {
+                    calculatedPrice = 80;
+                } else {
+                    calculatedPrice = 60;
+                }
+            } else if (pkg === 'half_day') {
+                // حسب الصورة 1: الأحد للأربعاء 30، الخميس والسبت 40، الجمعة 50
+                if (day >= 0 && day <= 3) {
+                    calculatedPrice = 30; // الأحد إلى الأربعاء
+                } else if (day === 4 || day === 6) {
+                    calculatedPrice = 40; // الخميس والسبت
+                } else if (day === 5) {
+                    calculatedPrice = 50; // الجمعة
+                }
+            }
+            
+            document.getElementById('form-price').value = calculatedPrice;
+        }
+
         // --- النوافذ المنبثقة (Modals) ---
         function openFormModal() {
             document.getElementById('form-date').value = selectedDate;
+            calculatePrice(); // حساب السعر عند فتح النافذة
             document.getElementById('add-booking-modal').classList.remove('hidden');
         }
         
@@ -590,6 +725,8 @@
             document.getElementById('form-name').value = '';
             document.getElementById('form-phone').value = '';
             document.getElementById('form-notes').value = '';
+            document.getElementById('form-price').value = '';
+            document.getElementById('form-discount-price').value = '';
             selectPackage('full_day');
         }
 
@@ -608,11 +745,11 @@
             for (const [key, label] of Object.entries(packages)) {
                 const isSelected = key === selectedPkg;
                 const classes = isSelected 
-                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700' 
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-inner' 
                     : 'border-gray-200 text-gray-600 hover:bg-gray-50';
                 
                 html += `
-                    <button type="button" onclick="selectPackage('${key}')" class="p-2 border rounded-lg text-sm font-medium transition-all ${classes}">
+                    <button type="button" onclick="selectPackage('${key}')" class="p-2 border rounded-lg text-sm font-bold transition-all ${classes}">
                         ${label}
                     </button>
                 `;
@@ -623,6 +760,7 @@
         function selectPackage(key) {
             document.getElementById('form-package').value = key;
             renderPackageButtons(key);
+            calculatePrice(); // إعادة حساب السعر إذا تغيرت الباقة
         }
 
         function handleFormSubmit(e) {
@@ -631,6 +769,8 @@
             const name = document.getElementById('form-name').value;
             const phone = document.getElementById('form-phone').value;
             const packageType = document.getElementById('form-package').value;
+            const price = document.getElementById('form-price').value;
+            const discountPrice = document.getElementById('form-discount-price').value;
             const notes = document.getElementById('form-notes').value;
 
             if (!name || !phone) {
@@ -644,6 +784,8 @@
                 name,
                 phone,
                 packageType,
+                price, // تم حفظ السعر
+                discountPrice, // تم حفظ سعر التخفيض
                 notes,
                 timestamp: new Date().toISOString()
             };
@@ -674,14 +816,26 @@
             let tableHtml = `<html dir="rtl" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">`;
             tableHtml += `<head><meta charset="UTF-8"></head><body>`;
             tableHtml += `<table border="1">`;
-            tableHtml += `<tr><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">تاريخ الحجز</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">اسم العميل</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">رقم الهاتف</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">نوع الحجز</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">الملاحظات</th></tr>`;
+            tableHtml += `<tr><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">تاريخ الحجز</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">اسم العميل</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">رقم الهاتف</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">نوع الحجز</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">السعر</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">الملاحظات</th></tr>`;
 
             filteredBookings.sort((a, b) => new Date(a.date) - new Date(b.date)).forEach(b => {
+                const pkgName = packages[b.packageType] || 'أخرى';
+                
+                let priceDisplay = '-';
+                if (b.price) {
+                    if (b.discountPrice) {
+                        priceDisplay = `${b.discountPrice} ريال (مخفض من ${b.price})`;
+                    } else {
+                        priceDisplay = `${b.price} ريال`;
+                    }
+                }
+                
                 tableHtml += `<tr>`;
                 tableHtml += `<td>${b.date}</td>`;
                 tableHtml += `<td>${b.name}</td>`;
                 tableHtml += `<td dir="ltr" style="mso-number-format:'\\@'">${b.phone}</td>`; 
-                tableHtml += `<td>${packages[b.packageType]}</td>`;
+                tableHtml += `<td>${pkgName}</td>`;
+                tableHtml += `<td>${priceDisplay}</td>`;
                 tableHtml += `<td>${b.notes || ''}</td>`;
                 tableHtml += `</tr>`;
             });
@@ -718,13 +872,25 @@
             
             let printHtml = '';
             filteredBookings.sort((a, b) => new Date(a.date) - new Date(b.date)).forEach(b => {
+                const pkgName = packages[b.packageType] || 'أخرى';
+                
+                let priceDisplay = '-';
+                if (b.price) {
+                    if (b.discountPrice) {
+                        priceDisplay = `${b.discountPrice} ريال (مخفض من ${b.price})`;
+                    } else {
+                        priceDisplay = `${b.price} ريال`;
+                    }
+                }
+                
                 printHtml += `
                     <tr class="border-b border-gray-300">
-                        <td class="border border-gray-400 p-3">${formatDateAr(b.date)}</td>
-                        <td class="border border-gray-400 p-3 font-semibold">${b.name}</td>
-                        <td class="border border-gray-400 p-3" dir="ltr">${b.phone}</td>
-                        <td class="border border-gray-400 p-3">${packages[b.packageType]}</td>
-                        <td class="border border-gray-400 p-3 text-sm text-gray-600">${b.notes || '-'}</td>
+                        <td class="border border-gray-400 p-2">${formatDateAr(b.date)}</td>
+                        <td class="border border-gray-400 p-2 font-semibold">${b.name}</td>
+                        <td class="border border-gray-400 p-2" dir="ltr">${b.phone}</td>
+                        <td class="border border-gray-400 p-2">${pkgName}</td>
+                        <td class="border border-gray-400 p-2 font-bold">${priceDisplay}</td>
+                        <td class="border border-gray-400 p-2 text-xs text-gray-600">${b.notes || '-'}</td>
                     </tr>
                 `;
             });
