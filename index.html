@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الاستراحة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        /* إخفاء شريط التمرير */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* تأثير الظهور السلس للنافذة */
+        .fade-in {
+            animation: fadeIn 0.2s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 pb-20 sm:pb-0">
+
+    <!-- قسم مخفي وقت الطباعة -->
+    <div class="print:hidden">
+        
+        <!-- إشعار (Toast) -->
+        <div id="toast-msg" class="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 bg-emerald-800 text-white px-6 py-3 rounded-full shadow-lg font-medium transition-all duration-300 hidden opacity-0">
+            يوجد حجز في هذا اليوم!
+        </div>
+
+        <!-- الشريط العلوي -->
+        <header class="bg-emerald-700 text-white p-4 shadow-md sticky top-0 z-10">
+            <div class="max-w-3xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-home text-xl"></i>
+                    <h1 class="text-xl font-bold">إدارة الاستراحة</h1>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openReportModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white w-10 h-10 rounded-full transition-colors flex items-center justify-center shadow" title="استخراج تقرير الحجوزات">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button onclick="openFormModal()" class="bg-emerald-500 hover:bg-emerald-400 text-white w-10 h-10 rounded-full transition-colors flex items-center justify-center shadow" title="إضافة حجز جديد">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="max-w-3xl mx-auto p-4 space-y-6">
+            
+            <!-- تذكيرات حجوزات الغد -->
+            <div id="reminders-container" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 shadow-sm fade-in">
+                <h2 class="text-base sm:text-lg font-bold text-blue-800 mb-3 flex items-center gap-2">
+                    <i class="fas fa-bell animate-bounce"></i>
+                    <span id="reminders-title">تذكيرات حجوزات الغد</span>
+                </h2>
+                <div id="reminders-list" class="space-y-2">
+                    <!-- تُعبأ بواسطة جافاسكربت -->
+                </div>
+            </div>
+
+            <!-- جدول الحجوزات (التقويم) -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-calendar-alt text-emerald-600"></i>
+                        جدول الحجوزات
+                    </h2>
+                    <div class="flex items-center gap-3">
+                        <button onclick="prevMonth()" class="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-full text-gray-600 transition">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                        <span id="month-year-display" class="font-semibold text-gray-700 min-w-[100px] text-center">
+                            أكتوبر 2023
+                        </span>
+                        <button onclick="nextMonth()" class="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-full text-gray-600 transition">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- أسماء الأيام -->
+                <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center mb-2" id="weekdays-grid">
+                    <div class="text-xs font-bold text-gray-400">أحد</div>
+                    <div class="text-xs font-bold text-gray-400">إثنين</div>
+                    <div class="text-xs font-bold text-gray-400">ثلاثاء</div>
+                    <div class="text-xs font-bold text-gray-400">أربعاء</div>
+                    <div class="text-xs font-bold text-gray-400">خميس</div>
+                    <div class="text-xs font-bold text-gray-400">جمعة</div>
+                    <div class="text-xs font-bold text-gray-400">سبت</div>
+                </div>
+                
+                <!-- شبكة الأيام -->
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2">
+                    <!-- تُعبأ بواسطة جافاسكربت -->
+                </div>
+            </div>
+
+            <!-- حجوزات اليوم المحدد -->
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="selected-date-title" class="text-xl font-bold text-gray-800">
+                        حجوزات يوم ...
+                    </h2>
+                </div>
+                <div id="selected-bookings-container">
+                    <!-- تُعبأ بواسطة جافاسكربت -->
+                </div>
+            </div>
+
+            <!-- جميع الحجوزات القادمة -->
+            <div class="mt-8 pt-6 border-t border-gray-200">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <i class="fas fa-clock text-emerald-600"></i>
+                    جميع الحجوزات
+                </h2>
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div id="all-bookings-list" class="divide-y divide-gray-100">
+                        <!-- تُعبأ بواسطة جافاسكربت -->
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- زر عائم للهاتف -->
+        <div class="fixed bottom-6 left-6 sm:hidden z-20">
+            <button onclick="openFormModal()" class="bg-emerald-600 text-white w-14 h-14 rounded-full shadow-lg shadow-emerald-200 hover:bg-emerald-700 active:scale-95 transition-all flex items-center justify-center">
+                <i class="fas fa-plus text-xl"></i>
+            </button>
+        </div>
+
+        <!-- نافذة إضافة حجز -->
+        <div id="add-booking-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-6 shadow-xl max-h-[90vh] overflow-y-auto fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-gray-800">إضافة حجز جديد</h2>
+                    <button onclick="closeFormModal()" class="text-gray-400 hover:text-gray-600 p-1 text-xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <form id="booking-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">تاريخ الحجز</label>
+                        <input type="date" id="form-date" required class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none" />
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">اسم العميل</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-400">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <input type="text" id="form-name" placeholder="أدخل اسم العميل ثلاثي" required class="w-full border border-gray-300 rounded-lg p-2.5 pr-10 focus:ring-2 focus:ring-emerald-500 outline-none" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">رقم الهاتف</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-400">
+                                <i class="fas fa-phone"></i>
+                            </div>
+                            <input type="tel" id="form-phone" placeholder="مثال: 98765432" dir="ltr" required class="w-full border border-gray-300 rounded-lg p-2.5 pr-10 text-right focus:ring-2 focus:ring-emerald-500 outline-none" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">باقة الحجز</label>
+                        <div class="grid grid-cols-2 gap-2" id="packages-container">
+                            <!-- أزرار الباقات تُنشأ عبر الجافاسكربت -->
+                        </div>
+                        <input type="hidden" id="form-package" value="full_day">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">ملاحظات / أوقات مخصصة</label>
+                        <textarea id="form-notes" placeholder="مثال: الدخول الساعة 10 صباحاً، يحتاج إلى توفير حطب..." rows="2" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none resize-none"></textarea>
+                    </div>
+
+                    <div class="pt-4 flex gap-3">
+                        <button type="submit" class="flex-1 bg-emerald-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-emerald-700 active:bg-emerald-800 transition-colors">
+                            تأكيد الحفظ
+                        </button>
+                        <button type="button" onclick="closeFormModal()" class="flex-1 bg-gray-100 text-gray-700 font-bold py-3 px-4 rounded-lg hover:bg-gray-200 transition-colors">
+                            إلغاء
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- نافذة استخراج التقارير -->
+        <div id="report-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-gray-800">استخراج تقرير الحجوزات</h2>
+                    <button onclick="closeReportModal()" class="text-gray-400 hover:text-gray-600 p-1 text-xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">من تاريخ</label>
+                        <input type="date" id="report-start" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">إلى تاريخ</label>
+                        <input type="date" id="report-end" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    </div>
+
+                    <div class="pt-4 flex gap-3">
+                        <button onclick="handleExportExcel()" class="flex-1 bg-emerald-600 text-white font-bold py-3 px-2 rounded-lg hover:bg-emerald-700 transition-colors flex justify-center items-center gap-1.5 text-sm sm:text-base">
+                            <i class="fas fa-file-excel"></i> تحميل Excel
+                        </button>
+                        <button onclick="handleExportPDF()" class="flex-1 bg-red-600 text-white font-bold py-3 px-2 rounded-lg hover:bg-red-700 transition-colors flex justify-center items-center gap-1.5 text-sm sm:text-base">
+                            <i class="fas fa-print"></i> حفظ PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> <!-- نهاية القسم المخفي في الطباعة -->
+
+    <!-- شاشة الطباعة PDF -->
+    <div id="print-view" class="hidden print:block p-6 bg-white text-black min-h-screen">
+        <div class="text-center mb-8 border-b-2 border-emerald-600 pb-4">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">تقرير حجوزات الاستراحة</h1>
+            <p class="text-gray-600 font-medium text-lg">
+                الفترة من: <span id="print-start-date" class="font-bold"></span> إلى <span id="print-end-date" class="font-bold"></span>
+            </p>
+        </div>
+
+        <table class="w-full border-collapse border border-gray-400 text-base text-right">
+            <thead class="bg-gray-100">
+                <tr>
+                    <th class="border border-gray-400 p-3 font-bold w-[15%]">التاريخ</th>
+                    <th class="border border-gray-400 p-3 font-bold w-[25%]">اسم العميل</th>
+                    <th class="border border-gray-400 p-3 font-bold w-[15%]">رقم الهاتف</th>
+                    <th class="border border-gray-400 p-3 font-bold w-[20%]">نوع الحجز</th>
+                    <th class="border border-gray-400 p-3 font-bold w-[25%]">الملاحظات</th>
+                </tr>
+            </thead>
+            <tbody id="print-table-body">
+                <!-- تُعبأ بواسطة جافاسكربت -->
+            </tbody>
+        </table>
+
+        <div class="mt-10 pt-4 flex justify-between text-sm text-gray-500">
+            <p id="print-today-date"></p>
+            <p>إدارة الاستراحة</p>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- البيانات الأساسية ---
+        const packages = {
+            half_day_am: 'نصف يوم (صباحي)',
+            half_day_pm: 'نصف يوم (مسائي)',
+            full_day: 'يوم كامل (بدون مبيت)',
+            overnight: 'يوم كامل (مع المبيت)',
+            custom_hours: 'ساعات محددة'
+        };
+
+        const packageColors = {
+            half_day_am: 'bg-blue-100 text-blue-800 border-blue-200',
+            half_day_pm: 'bg-orange-100 text-orange-800 border-orange-200',
+            full_day: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+            overnight: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+            custom_hours: 'bg-gray-100 text-gray-800 border-gray-200'
+        };
+
+        const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+        // --- الحالة (State) ---
+        let bookings = [];
+        let selectedDate = new Date().toISOString().split('T')[0];
+        let currentMonthDate = new Date();
+        
+        // --- تهيئة التطبيق ---
+        function initApp() {
+            // تحميل البيانات
+            const savedBookings = localStorage.getItem('farm_bookings');
+            if (savedBookings) {
+                bookings = JSON.parse(savedBookings);
+            }
+
+            // إعداد تواريخ التقرير الافتراضية (بداية ونهاية الشهر الحالي)
+            const date = new Date();
+            document.getElementById('report-start').value = new Date(date.getFullYear(), date.getMonth(), 1).toISOString().split('T')[0];
+            document.getElementById('report-end').value = new Date(date.getFullYear(), date.getMonth() + 1, 0).toISOString().split('T')[0];
+
+            // إعداد أزرار الباقات في نموذج الإضافة
+            renderPackageButtons('full_day');
+
+            // تحديث الشاشة
+            updateUI();
+        }
+
+        function updateUI() {
+            renderCalendar();
+            renderSelectedBookings();
+            renderReminders();
+            renderAllBookings();
+        }
+
+        // --- دوال مساعدة ---
+        function getDaysInMonth(year, month) { return new Date(year, month + 1, 0).getDate(); }
+        function getFirstDayOfMonth(year, month) { return new Date(year, month, 1).getDay(); }
+        
+        function formatDateAr(dateString) {
+            const options = { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString('ar-OM', options);
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast-msg');
+            toast.classList.remove('hidden', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // --- تحديث التقويم ---
+        function renderCalendar() {
+            const year = currentMonthDate.getFullYear();
+            const month = currentMonthDate.getMonth();
+            
+            document.getElementById('month-year-display').textContent = `${monthNames[month]} ${year}`;
+            
+            const daysInMonth = getDaysInMonth(year, month);
+            const firstDayIndex = getFirstDayOfMonth(year, month);
+            
+            let gridHtml = '';
+            
+            // الفراغات قبل بداية الشهر
+            for (let i = 0; i < firstDayIndex; i++) {
+                gridHtml += `<div class="p-2"></div>`;
+            }
+            
+            // أيام الشهر
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(year, month, day);
+                const dateStr = [
+                    dateObj.getFullYear(),
+                    String(dateObj.getMonth() + 1).padStart(2, '0'),
+                    String(dateObj.getDate()).padStart(2, '0')
+                ].join('-');
+                
+                const isSelected = dateStr === selectedDate;
+                const dayBookings = bookings.filter(b => b.date === dateStr);
+                const isBooked = dayBookings.length > 0;
+                
+                let btnClass = `relative flex flex-col items-center justify-center p-2 h-12 rounded-lg border transition-all cursor-pointer `;
+                btnClass += isSelected ? 'border-emerald-600 ring-2 ring-emerald-200 shadow-sm ' : 'border-gray-100 hover:bg-gray-50 ';
+                btnClass += isBooked ? 'bg-emerald-50' : 'bg-white';
+                
+                let textClass = `text-sm font-semibold ${isSelected ? 'text-emerald-700' : 'text-gray-700'}`;
+                
+                let dotsHtml = '';
+                if (isBooked) {
+                    dotsHtml = `<div class="flex gap-0.5 mt-1">`;
+                    dayBookings.slice(0, 3).forEach((_, i) => {
+                        dotsHtml += `<div class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-600' : 'bg-emerald-400'}"></div>`;
+                    });
+                    dotsHtml += `</div>`;
+                }
+
+                gridHtml += `
+                    <button onclick="handleDayClick('${dateStr}')" class="${btnClass}">
+                        <span class="${textClass}">${day}</span>
+                        ${dotsHtml}
+                    </button>
+                `;
+            }
+            
+            document.getElementById('calendar-grid').innerHTML = gridHtml;
+        }
+
+        function handleDayClick(dateStr) {
+            selectedDate = dateStr;
+            const dayBookings = bookings.filter(b => b.date === dateStr);
+            if (dayBookings.length > 0) {
+                showToast();
+            }
+            updateUI();
+        }
+
+        function nextMonth() {
+            currentMonthDate.setMonth(currentMonthDate.getMonth() + 1);
+            renderCalendar();
+        }
+
+        function prevMonth() {
+            currentMonthDate.setMonth(currentMonthDate.getMonth() - 1);
+            renderCalendar();
+        }
+
+        // --- الحجوزات المحددة ---
+        function renderSelectedBookings() {
+            document.getElementById('selected-date-title').textContent = `حجوزات يوم ${formatDateAr(selectedDate)}`;
+            const selectedBookings = bookings.filter(b => b.date === selectedDate);
+            const container = document.getElementById('selected-bookings-container');
+            
+            if (selectedBookings.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-xl border border-dashed border-gray-300 p-8 text-center flex flex-col items-center justify-center text-gray-500">
+                        <i class="fas fa-calendar-alt text-4xl text-gray-300 mb-3"></i>
+                        <p class="text-lg font-medium">لا توجد حجوزات لهذا اليوم</p>
+                        <button onclick="openFormForDate('${selectedDate}')" class="mt-4 text-emerald-600 font-medium hover:underline flex items-center gap-1">
+                            <i class="fas fa-plus"></i> إضافة حجز الآن
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="space-y-4">';
+            selectedBookings.forEach(booking => {
+                const pkgColor = packageColors[booking.packageType];
+                const stripColor = pkgColor.split(' ')[0]; // Extract bg color for the strip
+                
+                html += `
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 relative overflow-hidden">
+                        <div class="absolute right-0 top-0 bottom-0 w-1 ${stripColor}"></div>
+                        
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h3 class="font-bold text-lg text-gray-800 flex items-center gap-2">
+                                    <i class="fas fa-user text-gray-400 text-sm"></i>
+                                    ${booking.name}
+                                </h3>
+                                <p class="text-gray-600 text-sm flex items-center gap-2 mt-1" dir="ltr">
+                                    ${booking.phone} <i class="fas fa-phone text-gray-400 text-xs"></i>
+                                </p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick='handleSendReminder(${JSON.stringify(booking).replace(/'/g, "\\'")})' class="text-[#25D366] hover:text-[#1ebd5b] p-1.5 bg-green-50 rounded-lg transition-colors" title="مراسلة عبر الواتساب">
+                                    <i class="fab fa-whatsapp text-lg"></i>
+                                </button>
+                                <button onclick="handleDelete('${booking.id}')" class="text-red-400 hover:text-red-600 p-1.5 bg-red-50 rounded-lg transition-colors" title="حذف الحجز">
+                                    <i class="fas fa-trash text-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-100">
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${pkgColor}">
+                                ${packages[booking.packageType]}
+                            </span>
+                            ${booking.notes ? `
+                                <span class="text-xs text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full flex items-center gap-1">
+                                    <i class="fas fa-file-alt"></i> ملاحظة مرفقة
+                                </span>
+                            ` : ''}
+                        </div>
+                        
+                        ${booking.notes ? `
+                            <p class="text-sm text-gray-600 mt-3 bg-gray-50 p-2 rounded border border-gray-100">
+                                ${booking.notes}
+                            </p>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // --- التذكيرات ---
+        function renderReminders() {
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const tomorrowStr = tomorrow.toISOString().split('T')[0];
+            
+            const needsReminderBookings = bookings.filter(b => b.date === tomorrowStr);
+            const container = document.getElementById('reminders-container');
+            const list = document.getElementById('reminders-list');
+            
+            if (needsReminderBookings.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            document.getElementById('reminders-title').textContent = `تذكيرات حجوزات الغد (${needsReminderBookings.length})`;
+            
+            let html = '';
+            needsReminderBookings.forEach(b => {
+                html += `
+                    <div class="bg-white p-3 rounded-lg flex justify-between items-center border border-blue-100 shadow-sm">
+                        <div>
+                            <p class="font-semibold text-sm text-gray-800">${b.name}</p>
+                            <p class="text-xs text-gray-500 mt-1">${packages[b.packageType]} | ${b.phone}</p>
+                        </div>
+                        <button onclick='handleSendReminder(${JSON.stringify(b).replace(/'/g, "\\'")})' class="bg-[#25D366] hover:bg-[#1ebd5b] text-white text-xs font-bold py-2 px-3 rounded-lg flex items-center gap-1.5 transition-colors shadow-sm">
+                            <i class="fab fa-whatsapp"></i> تذكير
+                        </button>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
+        }
+
+        // --- جميع الحجوزات القادمة ---
+        function renderAllBookings() {
+            const list = document.getElementById('all-bookings-list');
+            if (bookings.length === 0) {
+                list.innerHTML = `<p class="p-4 text-center text-gray-500 text-sm">القائمة فارغة</p>`;
+                return;
+            }
+            
+            let html = '';
+            // عرض أحدث الحجوزات القادمة
+            const sortedBookings = [...bookings].sort((a, b) => new Date(a.date) - new Date(b.date));
+            sortedBookings.forEach(b => {
+                html += `
+                    <div class="p-3 hover:bg-gray-50 flex items-center justify-between cursor-pointer" onclick="handleDayClick('${b.date}')">
+                        <div>
+                            <p class="font-semibold text-sm text-gray-800">${b.name}</p>
+                            <p class="text-xs text-gray-500">${formatDateAr(b.date)} - ${packages[b.packageType]}</p>
+                        </div>
+                        <i class="fas fa-chevron-left text-gray-400 text-sm"></i>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
+        }
+
+        // --- المراسلة والعمليات ---
+        function handleSendReminder(booking) {
+            let phone = booking.phone.replace(/\D/g, ''); 
+            if (phone.length === 8) {
+                phone = '968' + phone;
+            } else if (phone.startsWith('00')) {
+                phone = phone.substring(2);
+            }
+
+            const message = `مرحباً ${booking.name}،\nنود تذكيرك وتأكيد حجزك لدينا في الاستراحة الموافق ${formatDateAr(booking.date)}.\nنوع الحجز: ${packages[booking.packageType]}\nنتطلع لزيارتكم ونسعد بخدمتكم!`;
+            const encodedMessage = encodeURIComponent(message);
+            const whatsappUrl = `https://wa.me/${phone}?text=${encodedMessage}`;
+            
+            window.open(whatsappUrl, '_blank');
+        }
+
+        function handleDelete(id) {
+            if (confirm('هل أنت متأكد من حذف هذا الحجز؟')) {
+                bookings = bookings.filter(b => b.id !== id);
+                localStorage.setItem('farm_bookings', JSON.stringify(bookings));
+                updateUI();
+            }
+        }
+
+        // --- النوافذ المنبثقة (Modals) ---
+        function openFormModal() {
+            document.getElementById('form-date').value = selectedDate;
+            document.getElementById('add-booking-modal').classList.remove('hidden');
+        }
+        
+        function openFormForDate(dateStr) {
+            selectedDate = dateStr;
+            openFormModal();
+        }
+
+        function closeFormModal() {
+            document.getElementById('add-booking-modal').classList.add('hidden');
+            // تفريغ الحقول عدا التاريخ
+            document.getElementById('form-name').value = '';
+            document.getElementById('form-phone').value = '';
+            document.getElementById('form-notes').value = '';
+            selectPackage('full_day');
+        }
+
+        function openReportModal() {
+            document.getElementById('report-modal').classList.remove('hidden');
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.add('hidden');
+        }
+
+        // --- التعامل مع نموذج الإضافة ---
+        function renderPackageButtons(selectedPkg) {
+            const container = document.getElementById('packages-container');
+            let html = '';
+            for (const [key, label] of Object.entries(packages)) {
+                const isSelected = key === selectedPkg;
+                const classes = isSelected 
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700' 
+                    : 'border-gray-200 text-gray-600 hover:bg-gray-50';
+                
+                html += `
+                    <button type="button" onclick="selectPackage('${key}')" class="p-2 border rounded-lg text-sm font-medium transition-all ${classes}">
+                        ${label}
+                    </button>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        function selectPackage(key) {
+            document.getElementById('form-package').value = key;
+            renderPackageButtons(key);
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const date = document.getElementById('form-date').value;
+            const name = document.getElementById('form-name').value;
+            const phone = document.getElementById('form-phone').value;
+            const packageType = document.getElementById('form-package').value;
+            const notes = document.getElementById('form-notes').value;
+
+            if (!name || !phone) {
+                alert('يرجى إدخال اسم العميل ورقم الهاتف');
+                return;
+            }
+
+            const newBooking = {
+                id: Date.now().toString(),
+                date,
+                name,
+                phone,
+                packageType,
+                notes,
+                timestamp: new Date().toISOString()
+            };
+
+            bookings.push(newBooking);
+            // ترتيب حسب التاريخ
+            bookings.sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            localStorage.setItem('farm_bookings', JSON.stringify(bookings));
+            
+            selectedDate = date; // التوجيه لليوم الذي تم الحجز فيه
+            closeFormModal();
+            updateUI();
+        }
+
+        // --- تصدير التقارير ---
+        function handleExportExcel() {
+            const start = document.getElementById('report-start').value;
+            const end = document.getElementById('report-end').value;
+            
+            const filteredBookings = bookings.filter(b => b.date >= start && b.date <= end);
+            
+            if (filteredBookings.length === 0) {
+                alert('لا توجد حجوزات في هذه الفترة المحددة.');
+                return;
+            }
+
+            let tableHtml = `<html dir="rtl" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">`;
+            tableHtml += `<head><meta charset="UTF-8"></head><body>`;
+            tableHtml += `<table border="1">`;
+            tableHtml += `<tr><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">تاريخ الحجز</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">اسم العميل</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">رقم الهاتف</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">نوع الحجز</th><th style="background-color:#10b981;color:white;font-weight:bold;padding:10px;">الملاحظات</th></tr>`;
+
+            filteredBookings.sort((a, b) => new Date(a.date) - new Date(b.date)).forEach(b => {
+                tableHtml += `<tr>`;
+                tableHtml += `<td>${b.date}</td>`;
+                tableHtml += `<td>${b.name}</td>`;
+                tableHtml += `<td dir="ltr" style="mso-number-format:'\\@'">${b.phone}</td>`; 
+                tableHtml += `<td>${packages[b.packageType]}</td>`;
+                tableHtml += `<td>${b.notes || ''}</td>`;
+                tableHtml += `</tr>`;
+            });
+
+            tableHtml += `</table></body></html>`;
+
+            const blob = new Blob([tableHtml], { type: 'application/vnd.ms-excel' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `تقرير_الحجوزات_${start}_إلى_${end}.xls`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            closeReportModal();
+        }
+
+        function handleExportPDF() {
+            const start = document.getElementById('report-start').value;
+            const end = document.getElementById('report-end').value;
+            
+            const filteredBookings = bookings.filter(b => b.date >= start && b.date <= end);
+            
+            if (filteredBookings.length === 0) {
+                alert('لا توجد حجوزات في هذه الفترة المحددة.');
+                return;
+            }
+
+            // إعداد البيانات للطباعة
+            document.getElementById('print-start-date').textContent = start;
+            document.getElementById('print-end-date').textContent = end;
+            
+            let printHtml = '';
+            filteredBookings.sort((a, b) => new Date(a.date) - new Date(b.date)).forEach(b => {
+                printHtml += `
+                    <tr class="border-b border-gray-300">
+                        <td class="border border-gray-400 p-3">${formatDateAr(b.date)}</td>
+                        <td class="border border-gray-400 p-3 font-semibold">${b.name}</td>
+                        <td class="border border-gray-400 p-3" dir="ltr">${b.phone}</td>
+                        <td class="border border-gray-400 p-3">${packages[b.packageType]}</td>
+                        <td class="border border-gray-400 p-3 text-sm text-gray-600">${b.notes || '-'}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('print-table-body').innerHTML = printHtml;
+            document.getElementById('print-today-date').textContent = `تم استخراج هذا التقرير بتاريخ: ${new Date().toLocaleDateString('ar-OM')}`;
+
+            closeReportModal();
+            
+            // فتح نافذة الطباعة بعد تحديث DOM
+            setTimeout(() => {
+                window.print();
+            }, 500);
+        }
+
+        // تشغيل التطبيق عند تحميل الصفحة
+        window.onload = initApp;
+    </script>
+</body>
+</html>
